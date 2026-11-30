@@ -8,9 +8,16 @@ if (!isset($_SESSION['username'])) {
     exit;
 }
 
-// Ambil semua produk dari tabel products
-$query = "SELECT * FROM products";
-$result = mysqli_query($conn, $query);
+$search = trim($_GET['q'] ?? '');
+
+if ($search !== '') {
+    $query = mysqli_prepare($conn, "SELECT * FROM products WHERE LOCATE(LOWER(?), LOWER(nama_prod)) > 0");
+    mysqli_stmt_bind_param($query, 's', $search);
+    mysqli_stmt_execute($query);
+    $result = mysqli_stmt_get_result($query);
+} else {
+    $result = mysqli_query($conn, "SELECT * FROM products");
+}
 ?>
 
 
@@ -115,7 +122,7 @@ $result = mysqli_query($conn, $query);
 
       <!-- Search & Login -->
       <form id="searchForm" method="get" action="product.php" style="display:inline-block;margin-right:10px;">
-        <input type="text" id="searchBar" name="q" placeholder="Cari produk..." style="padding:7px;width:200px;border:1px solid #ccc;border-radius:5px;">
+        <input type="text" id="searchBar" name="q" placeholder="Cari produk..." value="<?php echo htmlspecialchars($search, ENT_QUOTES, 'UTF-8'); ?>" style="padding:7px;width:200px;border:1px solid #ccc;border-radius:5px;">
         <button type="submit" style="padding:7px 14px;background:#0d6efd;color:white;border:none;border-radius:5px;cursor:pointer;">Cari</button>
       </form>
       <a href="akun.php" class="btn-link">AKUN</a>
@@ -129,6 +136,9 @@ $result = mysqli_query($conn, $query);
   <section class="produk">
     <h3 style="text-align:center; color:#333; letter-spacing:2px; margin-top:30px; font-family:'Montserrat', Arial, sans-serif;">Produk</h3>
     <div class="container grid" id="produk-list" style="display:flex; flex-wrap:wrap; gap:30px; justify-content:center; margin:40px auto 60px auto; max-width:1200px;">
+      <?php if (mysqli_num_rows($result) === 0) { ?>
+      <p style="text-align:center; width:100%;">Produk dengan kata kunci "<?php echo htmlspecialchars($search, ENT_QUOTES, 'UTF-8'); ?>" tidak ditemukan.</p>
+      <?php } else { ?>
       <?php while ($row = mysqli_fetch_assoc($result)) { ?>
       <div class="produk-card" style="background:#fff; border-radius:18px; padding:25px 20px 20px 20px; width:290px; box-shadow:0 8px 32px 0 rgba(31,38,135,0.15); text-align:center; transition:transform 0.2s, box-shadow 0.2s; position:relative;">
         <img src="uploads/<?php echo htmlspecialchars($row['gambar']); ?>" height="200" style="width:100%; object-fit:cover; border-radius:12px; margin-bottom:18px; box-shadow:0 2px 10px rgba(0,0,0,0.07);">
@@ -137,6 +147,7 @@ $result = mysqli_query($conn, $query);
         <a href="detail.php?id_prod=<?php echo $row['id_prod']; ?>" class="btn-link" style="display:inline-block; margin:6px 4px; padding:10px 22px; background:linear-gradient(90deg,#0d6efd 60%,#00c6ff 100%); color:#fff; text-decoration:none; border-radius:8px; font-size:15px; font-weight:500; box-shadow:0 2px 8px rgba(13,110,253,0.08); border:none; cursor:pointer;">Detail Produk</a>
         <a href="checkout1.php?id_prod=<?php echo $row['id_prod']; ?>" class="btn-link" style="display:inline-block; margin:6px 4px; padding:10px 22px; background:linear-gradient(90deg,#0d6efd 60%,#00c6ff 100%); color:#fff; text-decoration:none; border-radius:8px; font-size:15px; font-weight:500; box-shadow:0 2px 8px rgba(13,110,253,0.08); border:none; cursor:pointer;">Checkout</a>
       </div>
+      <?php } ?>
       <?php } ?>
     </div>
   </section>
